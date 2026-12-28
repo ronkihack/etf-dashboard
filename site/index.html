@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ETF Low Watch</title>
+<style>
+:root{color-scheme:light;--page:#f6f6f5;--surface:#fff;--ink:#191919;--ink2:#666;--line:#e4e4e2;--track:#e4e4e2;--series:#257de0;--accent:#1b64be;--wash:#eaf2fd;--on:#fff;--warn:#fbb315}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--page:#111;--surface:#191919;--ink:#efefef;--ink2:#9c9c9c;--line:#2e2e2e;--track:#383838;--series:#338ced;--accent:#84b9f3;--wash:#1b2a3c;--on:#111}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1240px;margin:auto;padding:28px 20px 60px}
+header{display:flex;flex-wrap:wrap;gap:6px 24px;align-items:baseline;justify-content:space-between}
+h1{font-size:24px;margin:0;letter-spacing:-.01em}
+h2{font-size:17px;margin:32px 0 12px}
+h2 span,.muted{color:var(--ink2);font-weight:400}
+.muted{font-size:13px}
+.notice{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin-top:14px;font-size:14px}
+.notice::before{content:"⚠ ";color:var(--ink)}
+[hidden]{display:none!important}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 16px}
+.filters>*{font:inherit;font-size:14px;height:38px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)}
+.filters input[type=search]{flex:1 1 190px;min-width:0}
+.filters label{display:flex;align-items:center;gap:7px;cursor:pointer}
+:focus-visible{outline:2px solid var(--series);outline-offset:2px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.kpi,.card,.table{background:var(--surface);border:1px solid var(--line);border-radius:10px}
+.kpi{padding:14px 16px}
+.kpi b{display:block;font-size:28px;line-height:1.15;font-weight:600}
+.kpi div{color:var(--ink2);font-size:13px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.card{padding:14px 16px;text-align:left;font:inherit;color:inherit;cursor:pointer;display:flex;flex-direction:column;gap:8px;min-width:0}
+.card:hover{border-color:var(--series)}
+.card .name{font-weight:600;line-height:1.3}
+.row{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.price{font-size:20px;font-weight:600;white-space:nowrap}
+.tag{display:inline-block;font-size:12px;font-weight:600;border-radius:5px;padding:2px 7px;white-space:nowrap;border:1px solid var(--accent);color:var(--accent)}
+.tag.low{background:var(--accent);color:var(--on)}
+.tag.stale{border-color:var(--line);color:var(--ink2);font-weight:400}
+.table{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:9px 12px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+tbody tr:last-child td{border-bottom:0}
+th:first-child,td:first-child{text-align:left;white-space:normal;min-width:210px}
+td{font-variant-numeric:tabular-nums}
+th{font-size:12px;color:var(--ink2);font-weight:500}
+th button{all:unset;cursor:pointer}
+th button:focus-visible{outline:2px solid var(--series)}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:var(--wash)}
+td button{all:unset;cursor:pointer;font-weight:500}
+td button:focus-visible{outline:2px solid var(--series)}
+svg{display:block;overflow:visible}
+.range{position:relative;height:4px;width:110px;background:var(--track);border-radius:2px;margin-left:auto}
+.range i{position:absolute;top:-3px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:var(--series);box-shadow:0 0 0 2px var(--surface)}
+.empty{padding:26px;text-align:center;color:var(--ink2);background:var(--surface);border:1px solid var(--line);border-radius:10px}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);width:min(760px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:20px 22px;overflow:auto}
+dialog::backdrop{background:#0008}
+dialog h3{margin:0;font-size:19px}
+.close{font:inherit;border:1px solid var(--line);background:none;color:inherit;border-radius:8px;padding:5px 11px;cursor:pointer}
+.plot{position:relative;margin:16px 0 20px;touch-action:pan-y}
+.tip{position:absolute;top:0;pointer-events:none;background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:5px 9px;font-size:13px;white-space:nowrap;box-shadow:0 2px 8px #0002}
+.tip b{display:block}
+.facts{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.facts h4{margin:0 0 6px;font-size:14px}
+.facts table{font-size:13px}
+.facts th,.facts td{padding:6px 4px;min-width:0!important}
+footer{margin-top:28px;font-size:13px;color:var(--ink2);max-width:75ch}
+@media (max-width:640px){main{padding:18px 12px 40px}.kpis{grid-template-columns:1fr 1fr}.facts{grid-template-columns:1fr}.filters select{flex:1 1 40%;min-width:0}}
+</style>
+</head>
+<body>
+<main>
+  <header><h1>ETF Low Watch</h1><div class="muted" id="updated">Loading…</div></header>
+  <div class="notice" id="notice" hidden></div>
+  <div class="filters" role="group" aria-label="Filters">
+    <input type="search" id="q" placeholder="Search name or ticker" aria-label="Search name or ticker">
+    <select id="region" aria-label="Region"><option value="">All regions</option></select>
+    <select id="type" aria-label="Type"><option value="">All types</option></select>
+    <select id="currency" aria-label="Currency"><option value="">All currencies</option></select>
+    <label><input type="checkbox" id="only"> Signals only</label>
+  </div>
+  <div class="kpis" id="kpis"></div>
+  <h2>Signals now <span id="sigcount"></span></h2>
+  <div id="signals"></div>
+  <h2>Everything tracked <span id="allcount"></span></h2>
+  <div class="table"><table><thead><tr id="head"></tr></thead><tbody id="body"></tbody></table></div>
+  <footer>“New low” means the price is at or below every earlier session in that ticker’s window; “near low” means within 0.5% above it. A low price says nothing about whether it will recover. Prices come from Yahoo Finance and may be delayed. Not investment advice.</footer>
+</main>
+<dialog id="detail" aria-labelledby="dname"></dialog>
+<script>
+const $=id=>document.getElementById(id);
+const el=(tag,props={},...kids)=>{const n=Object.assign(document.createElement(tag),props);n.append(...kids.filter(k=>k!=null));return n};
+const svg=(tag,attrs)=>{const n=document.createElementNS("http://www.w3.org/2000/svg",tag);for(const k in attrs)n.setAttribute(k,attrs[k]);return n};
+const SYM={ILS:"₪",USD:"$",EUR:"€",GBP:"£",JPY:"¥"};
+const num=v=>v.toLocaleString("en-US",v<10?{minimumFractionDigits:4,maximumFractionDigits:4}:{minimumFractionDigits:2,maximumFractionDigits:2});
+const money=(i,v)=>(i.type==="Currency"?"":SYM[i.currency]??i.currency+" ")+num(v);
+const pct=v=>v.toFixed(Math.abs(v)<10?2:1)+"%";
+const change=v=>v>0?"▲ "+pct(v):v<0?"▼ "+pct(-v):"0.00%";
+const date=s=>new Date(s+"T00:00Z").toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"});
+const live=i=>i.signal&&!i.stale;
+const win=i=>i.windows.find(w=>w.days===i.signal?.days)??i.windows[0];
+const rangePos=i=>i.yearHigh>i.yearLow?(i.price-i.yearLow)/(i.yearHigh-i.yearLow)*100:50;
+
+let DATA=null,openSymbol=null,sort={key:"above",dir:1};
+const COLS=[
+  {key:"name",label:"Name",get:i=>i.name},
+  {key:"price",label:"Price",get:i=>i.price},
+  {key:"change",label:"Day",get:i=>i.change},
+  {key:"above",label:"Above window low",get:i=>win(i).aboveLow},
+  {key:"off",label:"Below 52-week high",get:i=>i.belowYearHigh},
+  {key:"pos",label:"52-week range",get:rangePos},
+  {key:"year",label:"1 year"},
+  {key:"fee",label:"Fee",get:i=>i.fee??Infinity},
+];
+
+function tag(i){
+  if(i.stale)return el("span",{className:"tag stale",textContent:"Old quote"});
+  if(!i.signal)return null;
+  const low=i.signal.kind==="low";
+  return el("span",{className:"tag"+(low?" low":""),textContent:(low?"▼ New ":"≈ Near ")+win(i).label+" low"});
+}
+function spark(i,w,h){
+  const c=i.closes,lo=Math.min(...c),hi=Math.max(...c),y=v=>hi>lo?h-3-(v-lo)/(hi-lo)*(h-6):h/2,x=k=>k/Math.max(1,c.length-1)*(w-4);
+  const s=svg("svg",{viewBox:`0 0 ${w} ${h}`,width:w,height:h,"aria-hidden":"true"});
+  s.append(svg("polyline",{points:c.map((v,k)=>x(k).toFixed(1)+","+y(v).toFixed(1)).join(" "),fill:"none",stroke:"var(--series)","stroke-width":1.5,"stroke-linejoin":"round"}),
+    svg("circle",{cx:x(c.length-1),cy:y(c.at(-1)),r:3,fill:"var(--series)"}));
+  return s;
+}
+const code=i=>[i.symbol,i.taseId&&"TASE "+i.taseId].filter(Boolean).join(" · ");
+
+function card(i){
+  const b=el("button",{className:"card",type:"button",onclick:()=>show(i.symbol)},
+    el("div",{className:"row"},tag(i),el("span",{className:"muted",textContent:i.symbol})),
+    el("div",{className:"name",textContent:i.name}),
+    el("div",{className:"row"},el("span",{className:"price",textContent:money(i,i.price)}),el("span",{className:"muted",textContent:change(i.change)+" on the day"})));
+  const s=spark(i,250,46);s.setAttribute("width","100%");s.setAttribute("preserveAspectRatio","none");
+  b.append(s,el("div",{className:"muted",textContent:`${pct(i.belowYearHigh)} below 52-week high ${i.buyLevels.length?" · next buy level "+money(i,i.buyLevels[0]):""}`}));
+  return b;
+}
+function row(i){
+  const r=el("div",{className:"range",title:`Low ${money(i,i.yearLow)}, high ${money(i,i.yearHigh)}`},el("i"));
+  r.firstChild.style.left=rangePos(i)+"%";
+  r.setAttribute("role","img");r.setAttribute("aria-label",Math.round(rangePos(i))+"% of the way from 52-week low to high");
+  const t=tag(i),w=win(i);
+  return el("tr",{onclick:()=>show(i.symbol)},
+    el("td",{},el("button",{type:"button",textContent:i.name}),el("div",{className:"muted"},code(i)+(t?"  ":""),t)),
+    el("td",{textContent:money(i,i.price)}),el("td",{textContent:change(i.change)}),
+    el("td",{},pct(w.aboveLow),el("div",{className:"muted",textContent:w.label})),
+    el("td",{textContent:pct(i.belowYearHigh)}),el("td",{},r),el("td",{},spark(i,90,28)),
+    el("td",{textContent:i.fee==null?"–":i.fee+"%"}));
+}
+function filtered(){
+  const q=$("q").value.trim().toLowerCase();
+  return DATA.items.filter(i=>(!q||(i.name+" "+code(i)).toLowerCase().includes(q))
+    &&["region","type","currency"].every(k=>!$(k).value||i[k]===$(k).value)&&(!$("only").checked||live(i)));
+}
+function render(){
+  const items=filtered(),sig=items.filter(live).sort((a,b)=>(a.signal.kind==="near")-(b.signal.kind==="near")||b.belowYearHigh-a.belowYearHigh);
+  const near=sig.filter(i=>i.signal.kind==="near").length,funds=items.filter(i=>i.type!=="Currency"&&!i.stale);
+  const worst=funds.reduce((a,b)=>!a||b.belowYearHigh>a.belowYearHigh?b:a,null);
+  const sorted=funds.map(i=>i.belowYearHigh).sort((a,b)=>a-b),m=sorted.length>>1,med=sorted.length?(sorted.length%2?sorted[m]:(sorted[m-1]+sorted[m])/2):null;
+  $("kpis").replaceChildren(...[[sig.length-near,"at a new low"],[near,"near a low"],
+    [med==null?"–":pct(med),"median fund below 52-week high"],[worst?pct(worst.belowYearHigh):"–",worst?"biggest drop: "+worst.name:"biggest drop"]]
+    .map(([v,l])=>el("div",{className:"kpi"},el("b",{textContent:v}),el("div",{textContent:l}))));
+  $("sigcount").textContent=sig.length;
+  $("signals").replaceChildren(sig.length?el("div",{className:"cards"},...sig.map(card)):el("div",{className:"empty",textContent:"Nothing here is at or near a low right now."}));
+  const get=COLS.find(c=>c.key===sort.key).get;
+  items.sort((a,b)=>{const x=get(a),y=get(b);return(typeof x==="string"?x.localeCompare(y):x===y?0:x<y?-1:1)*sort.dir});
+  $("allcount").textContent=items.length;
+  $("head").replaceChildren(...COLS.map(c=>{
+    const th=el("th",{scope:"col"});
+    if(!c.get){th.textContent=c.label;return th}
+    const on=sort.key===c.key;if(on)th.setAttribute("aria-sort",sort.dir>0?"ascending":"descending");
+    th.append(el("button",{type:"button",textContent:c.label+(on?sort.dir>0?" ↑":" ↓":""),onclick:()=>{
+      sort=on?{key:c.key,dir:-sort.dir}:{key:c.key,dir:1};render();
+      [...$("head").querySelectorAll("button")].find(b=>b.textContent.startsWith(c.label)).focus()}}));
+    return th}));
+  $("body").replaceChildren(...items.map(row));
+}
+function chart(i){
+  const W=Math.min(716,innerWidth-70),H=230,L=62,R=12,T=12,B=26,c=i.closes,n=c.length;
+  const w=win(i),lo=Math.min(...c,w.low),hi=Math.max(...c),pad=(hi-lo||hi*.02)*.06,a=lo-pad*2.2,z=hi+pad;
+  const t=i.days.map(d=>Date.parse(d)),x=k=>n<2?L:L+(t[k]-t[0])/(t[n-1]-t[0])*(W-L-R),y=v=>T+(z-v)/(z-a)*(H-T-B);
+  const s=svg("svg",{viewBox:`0 0 ${W} ${H}`,width:"100%",role:"img",tabindex:0,"aria-label":`${i.name}, closing price over the past year. Use left and right arrows to read values.`});
+  const text=(v,at)=>{const e=svg("text",{fill:"var(--ink2)","font-size":11,...at});e.textContent=v;s.append(e)};
+  const raw=(z-a)/4,mag=10**Math.floor(Math.log10(raw)),step=[1,2,2.5,5,10].map(k=>k*mag).find(k=>k>=raw);
+  for(let v=Math.ceil(a/step)*step;v<=z;v+=step){s.append(svg("line",{x1:L,x2:W-R,y1:y(v),y2:y(v),stroke:"var(--line)"}));text(v.toLocaleString("en-US",{maximumFractionDigits:step<.01?4:step<1?2:step<10?1:0}),{x:L-8,y:y(v)+4,"text-anchor":"end"})}
+  let last=-99;
+  i.days.forEach((d,k)=>{if(k&&d.slice(0,7)!==i.days[k-1].slice(0,7)&&x(k)-last>70&&x(k)<W-30){last=x(k);text(new Date(d).toLocaleDateString("en-GB",{month:"short",year:"2-digit",timeZone:"UTC"}),{x:x(k),y:H-6})}});
+  s.append(svg("line",{x1:L,x2:W-R,y1:y(w.low),y2:y(w.low),stroke:"var(--ink2)"}));
+  text(w.label+" low "+money(i,w.low),{x:L+4,y:y(w.low)+13});
+  s.append(svg("polyline",{points:c.map((v,k)=>x(k).toFixed(1)+","+y(v).toFixed(1)).join(" "),fill:"none",stroke:"var(--series)","stroke-width":2,"stroke-linejoin":"round"}));
+  const hair=svg("line",{y1:T,y2:H-B,stroke:"var(--ink2)",visibility:"hidden"}),dot=svg("circle",{r:4.5,fill:"var(--series)",stroke:"var(--surface)","stroke-width":2,cx:x(n-1),cy:y(c[n-1])});
+  s.append(hair,dot);
+  const tip=el("div",{className:"tip",hidden:true}),box=el("div",{className:"plot"},s,tip);let at=n-1;
+  const go=k=>{at=Math.max(0,Math.min(n-1,k));const px=x(at);for(const p of["x1","x2"])hair.setAttribute(p,px);hair.setAttribute("visibility","visible");dot.setAttribute("cx",px);dot.setAttribute("cy",y(c[at]));
+    tip.hidden=false;tip.replaceChildren(el("b",{textContent:money(i,c[at])}),date(i.days[at]));
+    const f=s.getBoundingClientRect().width/W;tip.style.left=(px>W/2?px*f-tip.offsetWidth-10:px*f+10)+"px"};
+  const off=()=>{tip.hidden=true;hair.setAttribute("visibility","hidden");at=n-1;dot.setAttribute("cx",x(at));dot.setAttribute("cy",y(c[at]))};
+  s.addEventListener("pointermove",e=>{const r=s.getBoundingClientRect(),px=(e.clientX-r.left)/r.width*W;let b=0;for(let k=1;k<n;k++)if(Math.abs(x(k)-px)<Math.abs(x(b)-px))b=k;go(b)});
+  s.addEventListener("pointerleave",off);s.addEventListener("focus",()=>s.matches(":focus-visible")&&go(at));s.addEventListener("blur",off);
+  s.addEventListener("keydown",e=>{const d={ArrowLeft:-1,ArrowRight:1}[e.key];if(d){e.preventDefault();go(at+d)}});
+  return box;
+}
+function table(head,rows){return el("table",{},el("thead",{},el("tr",{},...head.map(h=>el("th",{scope:"col",textContent:h})))),el("tbody",{},...rows.map(r=>el("tr",{},...r.map(v=>el("td",{textContent:v}))))))}
+function show(symbol){
+  const i=DATA.items.find(k=>k.symbol===symbol),d=$("detail");if(!i)return;openSymbol=symbol;
+  const meta=[code(i),i.region,i.type!=="Currency"&&i.type,i.fee!=null&&i.fee+"% fee",i.replication&&i.replication+" replication"].filter(Boolean).join(" · ");
+  const yahoo=el("a",{href:"https://finance.yahoo.com/quote/"+encodeURIComponent(i.symbol),target:"_blank",rel:"noopener",textContent:"Yahoo Finance"});yahoo.style.color="var(--accent)";
+  const rows=i.windows.map(w=>[w.label,money(i,w.low),money(i,w.high),pct(w.belowHigh)]);
+  if(!i.windows.some(w=>w.days===365))rows.push(["52-week",money(i,i.yearLow),money(i,i.yearHigh),pct(i.belowYearHigh)]);
+  d.replaceChildren(
+    el("div",{className:"row"},el("h3",{id:"dname",textContent:i.name}),el("button",{className:"close",type:"button",textContent:"Close",onclick:()=>d.close()})),
+    el("div",{className:"muted"},meta+" · ",yahoo),
+    el("p",{},el("span",{className:"price",textContent:money(i,i.price)}),"  "+change(i.change)+" on the day  ",tag(i)),
+    chart(i),
+    el("div",{className:"facts"},
+      el("div",{},el("h4",{textContent:"Lows and highs"}),table(["Window","Low","High","Below high"],rows)),
+      el("div",{},el("h4",{textContent:live(i)?"Next buy levels":"Buy levels if it falls to the window low"}),
+        table(["Step","Price","From now"],i.buyLevels.map((v,k)=>[k+2,money(i,v),(v/i.price*100-100).toFixed(1)+"%"])),
+        el("div",{className:"muted",textContent:`Step 1 is the ${win(i).label} low, ${money(i,i.buyFrom)}. Each later step is a quarter of the gap to the 52-week high lower.${i.buyLevels.length<3?" Steps that would fall below zero are left out.":""}`}))),
+    el("p",{className:"muted",textContent:"Last quote: "+(i.quotedAt?new Date(i.quotedAt*1000).toLocaleString():date(i.days.at(-1)))}));
+  if(!d.open)d.showModal();
+}
+$("detail").addEventListener("click",e=>{if(e.target===$("detail"))$("detail").close()});
+function clock(){
+  if(!DATA)return;const t=new Date(DATA.generatedAt),m=Math.round((Date.now()-t)/6e4);
+  $("updated").textContent=`Updated ${m<1?"just now":m<90?m+" min ago":m<2880?Math.round(m/60)+" hours ago":Math.round(m/1440)+" days ago"} · ${t.toLocaleString([],{dateStyle:"medium",timeStyle:"short"})}`;
+  const msgs=[];if(m>240)msgs.push("The hourly refresh has not run for a while, so these prices are old.");
+  if(DATA.failed.length)msgs.push("Could not refresh: "+DATA.failed.map(f=>`${f.symbol}${f.kept?" (showing older figures)":""}`).join(", ")+".");
+  $("notice").hidden=!msgs.length;$("notice").textContent=msgs.join(" ");
+}
+async function load(){
+  try{
+    const r=await fetch("data.json?"+Date.now());if(!r.ok)throw new Error("HTTP "+r.status);
+    const next=await r.json();if(next.generatedAt===DATA?.generatedAt)return clock();
+    DATA=next;
+    for(const k of["region","type","currency"]){const s=$(k),v=s.value;s.replaceChildren(s.options[0],...[...new Set(DATA.items.map(i=>i[k]))].sort().map(o=>el("option",{value:o,textContent:o})));s.value=v}
+    render();clock();
+  }catch(e){if(!DATA){$("updated").textContent="";$("notice").hidden=false;$("notice").textContent="Could not load prices ("+e.message+"). Reload to try again."}}
+}
+for(const k of["q","region","type","currency","only"])$(k).addEventListener("input",()=>DATA&&render());
+load();setInterval(load,6e5);setInterval(clock,6e4);
+</script>
+</body>
+</html>

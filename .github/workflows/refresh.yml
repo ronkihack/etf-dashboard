@@ -1,0 +1,54 @@
+name: Refresh dashboard
+
+on:
+  schedule:
+    - cron: "23 * * * *" # hourly; off the hour, when GitHub's scheduler is less busy
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 50
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python fetch.py
+
+      # One snapshot a day: the fallback when a ticker fails, and it keeps the
+      # repo active (GitHub pauses schedules after 60 quiet days).
+      - name: Save daily snapshot
+        run: |
+          today=$(date -u +%F)
+          last=$(git log -1 --format=%s --grep='^Snapshot ' || true)
+          if [ "$last" != "Snapshot $today" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add site/data.json
+            git commit -m "Snapshot $today" && git push || echo "::warning::Snapshot not saved"
+          fi
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4
